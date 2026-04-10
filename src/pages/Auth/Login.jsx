@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../context/UserContext";
+import styles from "./Login.module.css"; // ✅ Tambahkan ini untuk memanggil CSS
 
 // ✅ Icon mata terbuka (password terlihat)
 const EyeIcon = () => (
@@ -30,21 +31,44 @@ export default function Login() {
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSignIn = () => {
+  // ✅ Logika Pemanggilan PHP (API)
+  const handleSignIn = async () => {
     if (!email || !password) {
       setError("Email dan password harus diisi!");
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setError("Format email tidak valid!");
-      return;
+
+    try {
+      const response = await fetch('http://localhost/finsmart-api/login.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: email,
+          password: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.status === "success") {
+        setError('');
+        // Menyimpan data lengkap user dari database ke context
+        login({
+          id: data.user.id,
+          name: data.user.full_name,
+          email: data.user.email,
+          phone: data.user.phone
+        });
+        navigate('/dashboard');
+      } else {
+        setError(data.message || "Email atau password salah!");
+      }
+    } catch (err) {
+      setError("Gagal terhubung ke server. Pastikan XAMPP menyala.");
+      console.error("Login Error:", err);
     }
-    const nameFromEmail = email.split('@')[0];
-    const formattedName = nameFromEmail.charAt(0).toUpperCase() + nameFromEmail.slice(1);
-    setError('');
-    login(email, formattedName);
-    navigate('/dashboard');
   };
 
   const handleKeyDown = (e) => {
@@ -52,7 +76,8 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    // Gunakan template literal jika ingin menggabungkan Tailwind + CSS Module
+    <div className={`flex min-h-screen ${styles.loginPage}`}> 
 
       {/* ===== KIRI - Hijau ===== */}
       <div className="flex flex-col justify-between p-10 flex-1"
@@ -135,7 +160,6 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={handleKeyDown}
             className="flex-1 outline-none text-sm bg-transparent text-black"/>
-          {/* ✅ Icon SVG mata menggantikan emoji monyet */}
           <span className="cursor-pointer flex items-center" onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
           </span>

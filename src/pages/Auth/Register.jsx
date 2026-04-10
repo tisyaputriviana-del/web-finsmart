@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "../../context/UserContext";
+import styles from "./Register.module.css"; // ✅ Tambahkan pemanggilan CSS
 
 // ✅ Icon mata terbuka (password terlihat)
 const EyeIcon = () => (
@@ -23,7 +24,7 @@ const EyeOffIcon = () => (
 
 export default function Register() {
   const navigate = useNavigate();
-  const { register } = useUser();
+  const { login } = useUser(); // Gunakan login dari context untuk set user setelah daftar
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -34,7 +35,8 @@ export default function Register() {
   const [agree, setAgree] = useState(false);
   const [error, setError] = useState('');
 
-  const handleRegister = () => {
+  // ✅ LOGIKA PEMANGGILAN PHP (API)
+  const handleRegister = async () => {
     if (!fullName || !email || !password || !confirmPassword) {
       setError("Harap isi semua field yang wajib!");
       return;
@@ -56,9 +58,34 @@ export default function Register() {
       setError("Harap setujui Syarat & Ketentuan terlebih dahulu!");
       return;
     }
-    setError('');
-    register(fullName, email, phone);
-    navigate('/dashboard');
+
+    try {
+      const response = await fetch('http://localhost/finsmart-api/register.php', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          full_name: fullName,
+          email: email,
+          phone: phone,
+          password: password
+        })
+      });
+
+      const data = await response.json();
+
+      if (data.status === "success") {
+        setError('');
+        alert("Registrasi Berhasil! Silakan Login.");
+        navigate('/login');
+      } else {
+        setError(data.message || "Registrasi gagal, email mungkin sudah terdaftar.");
+      }
+    } catch (err) {
+      setError("Gagal terhubung ke server. Pastikan Apache & MySQL menyala.");
+      console.error("Register Error:", err);
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -66,7 +93,7 @@ export default function Register() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className={`flex min-h-screen ${styles.registerPage}`}>
 
       {/* ===== KIRI - Hijau ===== */}
       <div className="flex flex-col justify-between p-10 flex-1" style={{ backgroundColor: '#34D399' }}>
@@ -155,7 +182,6 @@ export default function Register() {
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={handleKeyDown}
             className="flex-1 outline-none text-sm bg-transparent text-black"/>
-          {/* ✅ Icon SVG mata menggantikan emoji monyet */}
           <span className="cursor-pointer flex items-center" onClick={() => setShowPassword(!showPassword)}>
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
           </span>
@@ -172,7 +198,6 @@ export default function Register() {
             onChange={(e) => setConfirmPassword(e.target.value)}
             onKeyDown={handleKeyDown}
             className="flex-1 outline-none text-sm bg-transparent text-black"/>
-          {/* ✅ Icon SVG mata menggantikan emoji monyet */}
           <span className="cursor-pointer flex items-center" onClick={() => setShowConfirm(!showConfirm)}>
             {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
           </span>
